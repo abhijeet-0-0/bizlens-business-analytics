@@ -1,0 +1,6 @@
+node_modules
+dist
+datasets
+frontend/public/templates
+package-lock.json
+docs/openapi.json

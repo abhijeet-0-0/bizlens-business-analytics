@@ -1,0 +1,29 @@
+{
+  "name": "bizlens-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../.env --watch server.js",
+    "start": "node --env-file-if-exists=../.env server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "cookie-parser": "1.4.7",
+    "cors": "2.8.5",
+    "express": "5.2.1",
+    "express-rate-limit": "8.7.6",
+    "express-validator": "7.3.1",
+    "helmet": "8.1.0",
+    "jsonwebtoken": "9.0.3",
+    "mongoose": "^9.13.4",
+    "multer": "2.5.0",
+    "papaparse": "5.5.3",
+    "pdfkit": "0.17.2",
+    "swagger-ui-express": "5.0.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "supertest": "7.1.4"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "bizlens-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.2.8",
+    "axios": "1.22.0",
+    "framer-motion": "12.23.26",
+    "lucide-react": "0.562.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-router-dom": "7.18.7",
+    "recharts": "3.6.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.18",
+    "@vitejs/plugin-react": "5.1.2",
+    "tailwindcss": "4.1.18",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  }
+}

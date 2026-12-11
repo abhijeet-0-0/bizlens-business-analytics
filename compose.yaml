@@ -1,0 +1,14 @@
+services:
+  mongo:
+    image: mongo:8
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - bizlens_mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  bizlens_mongo:

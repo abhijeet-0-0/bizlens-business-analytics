@@ -1,0 +1,5 @@
+[deploy]
+startCommand = "npm start"
+preDeployCommand = ["npm run db:init"]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 300
