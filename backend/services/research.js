@@ -471,27 +471,25 @@ export function productInterest(topic) {
       return { trend: [] };
     }
     const items = (result.items || []).slice(-56);
-    if (items.length !== 56) return { trend: [] };
+    if (items.length < 14) return { trend: [] };
     const dates = items.map(
       ({ timestamp }) =>
         `${timestamp.slice(0, 4)}-${timestamp.slice(4, 6)}-${timestamp.slice(6, 8)}`,
     );
-    if (
-      dates.some(
-        (date, index) =>
-          index && Date.parse(date) - Date.parse(dates[index - 1]) !== day,
-      )
-    )
-      return { trend: [] };
-    const trend = Array.from({ length: 8 }, (_, i) => ({
-      label: dates[i * 7],
-      views: items
+    const weeks = Math.min(8, Math.floor(items.length / 7));
+    if (weeks < 2) return { trend: [] };
+    const used = items.slice(-weeks * 7);
+    const usedDates = dates.slice(-weeks * 7);
+    const trend = Array.from({ length: weeks }, (_, i) => ({
+      label: usedDates[i * 7],
+      views: used
         .slice(i * 7, i * 7 + 7)
         .reduce((sum, item) => sum + item.views, 0),
     }));
-    const before = trend.slice(0, 4).reduce((sum, week) => sum + week.views, 0);
-    const recent = trend.slice(4).reduce((sum, week) => sum + week.views, 0);
-    const mean = (before + recent) / 8;
+    const mid = Math.floor(weeks / 2);
+    const before = trend.slice(0, mid).reduce((sum, week) => sum + week.views, 0);
+    const recent = trend.slice(mid).reduce((sum, week) => sum + week.views, 0);
+    const mean = (before + recent) / weeks;
     if (mean === 0) return { trend: [] };
     return {
       trend: trend.map(({ label, views }) => ({
@@ -500,8 +498,8 @@ export function productInterest(topic) {
       })),
       change: percentChange(recent, before),
       recentViews: recent,
-      from: dates[0],
-      to: dates.at(-1),
+      from: usedDates[0],
+      to: usedDates.at(-1),
       source: url,
     };
   });
@@ -510,12 +508,18 @@ export function productInterest(topic) {
 export async function industrySignals(industryKey) {
   if (!Object.hasOwn(industries, industryKey))
     throw new HttpError(422, "Select a supported industry.");
+  const cachedEntry = cache.get("signals:" + industryKey);
+  if (cachedEntry?.until > Date.now()) {
+    const val = await cachedEntry.value;
+    if (val?.signals?.length) return val;
+  }
   return cached("signals:" + industryKey, 1_800_000, async () => {
     const spec = industries[industryKey];
-    const [market, rawSignals] = await Promise.all([
-      industryMarket(industryKey).catch(() => null),
-      Promise.all(
-        spec.products.map(async (item) => {
+    const market = await industryMarket(industryKey).catch(() => null);
+    const rawSignals = [];
+    for (let i = 0; i < spec.products.length; i += 3) {
+      const batch = await Promise.all(
+        spec.products.slice(i, i + 3).map(async (item) => {
           try {
             const data = await productInterest(item.key);
             if (!data.trend?.length) return null;
@@ -533,8 +537,9 @@ export async function industrySignals(industryKey) {
             return null;
           }
         }),
-      ),
-    ]);
+      );
+      rawSignals.push(...batch);
+    }
 
     const signals = rawSignals
       .filter(Boolean)

@@ -577,56 +577,61 @@ export function MarketResearch({ compact = false }) {
           }
         >
           <Feedback {...signals} />
-          {signalData && (
-            <div className="signals-columns">
-              <div>
-                <h3 className="signal-heading up">
-                  <TrendingUp size={15} /> Trending up (likely to sell well)
-                </h3>
-                <div className="signal-list">
-                  {signalData.sellingWell.map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      className="signal-item positive"
-                      onClick={() => pickProduct(item)}
-                    >
-                      <div>
-                        <strong>{item.title}</strong>
-                        <small>{item.note}</small>
-                      </div>
-                      <span className="signal-change up">
-                        {signed(item.change)}
-                      </span>
-                    </button>
-                  ))}
+          {signalData &&
+            (signalData.signals?.length ? (
+              <div className="signals-columns">
+                <div>
+                  <h3 className="signal-heading up">
+                    <TrendingUp size={15} /> Trending up (likely to sell well)
+                  </h3>
+                  <div className="signal-list">
+                    {signalData.sellingWell.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        className="signal-item positive"
+                        onClick={() => pickProduct(item)}
+                      >
+                        <div>
+                          <strong>{item.title}</strong>
+                          <small>{item.note}</small>
+                        </div>
+                        <span className="signal-change up">
+                          {signed(item.change)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <h3 className="signal-heading down">
+                    <TrendingDown size={15} /> Cooling / slower demand
+                  </h3>
+                  <div className="signal-list">
+                    {signalData.cooling.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        className="signal-item negative"
+                        onClick={() => pickProduct(item)}
+                      >
+                        <div>
+                          <strong>{item.title}</strong>
+                          <small>{item.note}</small>
+                        </div>
+                        <span className="signal-change down">
+                          {signed(item.change)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div>
-                <h3 className="signal-heading down">
-                  <TrendingDown size={15} /> Cooling / slower demand
-                </h3>
-                <div className="signal-list">
-                  {signalData.cooling.map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      className="signal-item negative"
-                      onClick={() => pickProduct(item)}
-                    >
-                      <div>
-                        <strong>{item.title}</strong>
-                        <small>{item.note}</small>
-                      </div>
-                      <span className="signal-change down">
-                        {signed(item.change)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+            ) : (
+              <Empty title="Live product signals temporarily unavailable">
+                Search any product above to check its individual demand trend.
+              </Empty>
+            ))}
         </Card>
       </div>
 
