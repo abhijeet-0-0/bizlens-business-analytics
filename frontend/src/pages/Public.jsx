@@ -132,6 +132,33 @@ export function Landing() {
             </motion.form>
             <motion.div className="actions" variants={reveal}>
               <DemoButton variant="quiet" label="Open editable demo" />
+              {[
+                ["hardware", "cordless drill", "Hardware · Cordless drill"],
+                ["restaurants", "pizza", "Cafe · Pizza"],
+                ["electronics", "smartwatch", "Electronics · Smartwatch"],
+              ].map(([ind, q, label]) => (
+                <button
+                  key={q}
+                  type="button"
+                  className="feed-badge"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      if (!user) await enter("demo");
+                      navigate(
+                        "/app?" + new URLSearchParams({ q, industry: ind }),
+                      );
+                    } catch (error) {
+                      notify(message(error), "error");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
             </motion.div>
           </motion.div>
         </section>

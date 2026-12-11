@@ -110,6 +110,9 @@ export function MarketResearch({ compact = false }) {
       ? { key, title: params.get("name") || key.replaceAll("_", " ") }
       : null;
   });
+  const [quickPrice, setQuickPrice] = useState("100");
+  const [quickCost, setQuickCost] = useState("60");
+  const [quickUnits, setQuickUnits] = useState("50");
   const [list, updateList] = useWatchlist();
 
   const status = useData("/market/status", {}, !compact);
@@ -120,10 +123,19 @@ export function MarketResearch({ compact = false }) {
     { q: query },
     Boolean(query) && !compact,
   );
+  const singleMatch =
+    !topic &&
+    !matches.loading &&
+    !matches.error &&
+    matches.data?.length === 1
+      ? matches.data[0]
+      : null;
+  const activeTopic = topic || singleMatch;
+
   const evaluation = useData(
     "/market/evaluate",
-    { industry, topic: topic?.key, title: topic?.title },
-    Boolean(topic) && !compact,
+    { industry, topic: activeTopic?.key, title: activeTopic?.title },
+    Boolean(activeTopic) && !compact,
   );
 
   const industryData = !market.loading && !market.error && market.data;
@@ -131,7 +143,7 @@ export function MarketResearch({ compact = false }) {
   const evalData = !evaluation.loading && !evaluation.error && evaluation.data;
   const product = evalData?.interest;
   const change = product?.change;
-  const watched = list.some((item) => item.key === topic?.key);
+  const watched = list.some((item) => item.key === activeTopic?.key);
   const dataFromYear =
     industryData?.fromYear || status.data?.dataFromYear || 2024;
 
@@ -292,16 +304,16 @@ export function MarketResearch({ compact = false }) {
         </Card>
       )}
 
-      {topic && (
+      {activeTopic && (
         <div id="idea-results" className="research-card">
           <Card
-            title={topic.title}
+            title={activeTopic.title}
             caption="Live product feasibility & 8-week demand trend"
             aside={
               <div className="actions">
                 <Button
                   disabled={watched || list.length >= 8}
-                  onClick={() => updateList([...list, topic])}
+                  onClick={() => updateList([...list, activeTopic])}
                 >
                   <Plus size={15} />{" "}
                   {watched
@@ -314,7 +326,7 @@ export function MarketResearch({ compact = false }) {
                   className="btn primary"
                   to={
                     "/app/simulator?" +
-                    new URLSearchParams({ product: topic.title })
+                    new URLSearchParams({ product: activeTopic.title })
                   }
                 >
                   <FlaskConical size={15} /> Test profit & loss
@@ -391,7 +403,7 @@ export function MarketResearch({ compact = false }) {
                     <Trend
                       data={[
                         {
-                          label: topic.title.slice(0, 18),
+                          label: activeTopic.title.slice(0, 18),
                           momentum: change ?? 0,
                         },
                         ...evalData.betterAlternatives.map((alt) => ({
@@ -441,12 +453,62 @@ export function MarketResearch({ compact = false }) {
                   </div>
                 )}
 
+                <div className="market-extra-box">
+                  <h3>Quick profit & margin check</h3>
+                  <div className="form-grid" style={{ marginTop: 8 }}>
+                    <Field label="Selling price">
+                      <input
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        value={quickPrice}
+                        onChange={(e) => setQuickPrice(e.target.value)}
+                      />
+                    </Field>
+                    <Field label="Unit cost">
+                      <input
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        value={quickCost}
+                        onChange={(e) => setQuickCost(e.target.value)}
+                      />
+                    </Field>
+                    <Field label="Est. units">
+                      <input
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={quickUnits}
+                        onChange={(e) => setQuickUnits(e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                  {(() => {
+                    const rev = Number(quickPrice || 0) * Number(quickUnits || 0);
+                    const cost = Number(quickCost || 0) * Number(quickUnits || 0);
+                    const net = rev - cost;
+                    const margin = rev > 0 ? (net / rev) * 100 : null;
+                    return (
+                      <p
+                        className={`small ${net >= 0 ? "text-profit" : "text-loss"}`}
+                        style={{ marginTop: 8, fontWeight: 600 }}
+                      >
+                        Est. sale value: {rev.toFixed(0)} ·{" "}
+                        {net >= 0 ? "Est. profit" : "Est. loss"}:{" "}
+                        {Math.abs(net).toFixed(0)}
+                        {margin != null ? ` (${margin.toFixed(1)}% margin)` : ""}
+                      </p>
+                    );
+                  })()}
+                </div>
+
                 <div className="actions">
                   <Link
                     className="btn secondary"
                     to={
                       "/app/products?" +
-                      new URLSearchParams({ add: topic.title })
+                      new URLSearchParams({ add: activeTopic.title })
                     }
                   >
                     <Plus size={15} /> Add to my product catalogue

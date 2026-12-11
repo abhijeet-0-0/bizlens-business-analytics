@@ -209,20 +209,24 @@ export function industryMarket(key) {
     let apiMode = "FRED public feed";
 
     if (process.env.FRED_API_KEY) {
-      const apiUrl = `https://api.stlouisfed.org/fred/series/observations?series_id=${series}&observation_start=${startDate}&api_key=${encodeURIComponent(process.env.FRED_API_KEY)}&file_type=json`;
-      const response = await fetchSource(apiUrl);
-      if (response.ok) {
-        const json = await response.json();
-        rows = (json.observations || [])
-          .filter(
-            (obs) =>
-              /^\d{4}-\d{2}-01$/.test(obs.date) && Number(obs.value) > 0,
-          )
-          .map((obs) => ({
-            label: obs.date.slice(0, 7),
-            sales: Number(obs.value),
-          }));
-        apiMode = "FRED official API";
+      try {
+        const apiUrl = `https://api.stlouisfed.org/fred/series/observations?series_id=${series}&observation_start=${startDate}&api_key=${encodeURIComponent(process.env.FRED_API_KEY)}&file_type=json`;
+        const response = await fetchSource(apiUrl);
+        if (response.ok) {
+          const json = await response.json();
+          rows = (json.observations || [])
+            .filter(
+              (obs) =>
+                /^\d{4}-\d{2}-01$/.test(obs.date) && Number(obs.value) > 0,
+            )
+            .map((obs) => ({
+              label: obs.date.slice(0, 7),
+              sales: Number(obs.value),
+            }));
+          apiMode = "FRED official API";
+        }
+      } catch {
+        rows = [];
       }
     }
 
@@ -405,17 +409,48 @@ async function liveNewsHeadlines(term) {
 export function findTopics(query) {
   const term = text(query, 100, "Product name");
   return cached("topics:" + term.toLowerCase(), 3_600_000, async () => {
-    const request = await fetchSource(
-      `https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(term)}&limit=5`,
-    );
-    if (!request.ok)
-      throw new HttpError(503, "Product lookup is temporarily unavailable.");
-    const result = await request.json();
-    return (result.pages || []).map(({ key, title, description }) => ({
-      key,
-      title,
-      description,
-    }));
+    try {
+      const restRes = await fetchSource(
+        `https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(term)}&limit=5`,
+      );
+      if (restRes.ok) {
+        const result = await restRes.json();
+        const pages = (result.pages || []).map(({ key, title, description }) => ({
+          key,
+          title,
+          description,
+        }));
+        if (pages.length) return pages;
+      }
+    } catch {
+      // Fall back to Action API if REST search is rate-limited or blocked.
+    }
+
+    try {
+      const actionRes = await fetchSource(
+        `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(term)}&limit=5&namespace=0&format=json`,
+      );
+      if (actionRes.ok) {
+        const [, titles = [], descriptions = []] = await actionRes.json();
+        const pages = titles.map((title, i) => ({
+          key: title.replaceAll(" ", "_"),
+          title,
+          description: descriptions[i] || "",
+        }));
+        if (pages.length) return pages;
+      }
+    } catch {
+      // Fall back to direct topic lookup so evaluation still works.
+    }
+
+    const titled = term.replace(/\b\w/g, (c) => c.toUpperCase());
+    return [
+      {
+        key: titled.replaceAll(" ", "_"),
+        title: titled,
+        description: "Direct product lookup",
+      },
+    ];
   });
 }
 
@@ -428,10 +463,13 @@ export function productInterest(topic) {
     const article = encodeURIComponent(title.replaceAll(" ", "_"));
     const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia.org/all-access/user/${article}/daily/${start}/${end}`;
     const response = await fetchSource(url);
-    if (response.status === 404) return { trend: [] };
-    if (!response.ok)
-      throw new HttpError(503, "Product interest is temporarily unavailable.");
-    const result = await response.json();
+    if (response.status === 404 || !response.ok) return { trend: [] };
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      return { trend: [] };
+    }
     const items = (result.items || []).slice(-56);
     if (items.length !== 56) return { trend: [] };
     const dates = items.map(
@@ -528,7 +566,7 @@ export async function evaluateProduct(industryKey, topicKey, title) {
   const [market, interest, signals, headlines, serp, sentiment] =
     await Promise.all([
       hasIndustry ? industryMarket(industryKey).catch(() => null) : null,
-      productInterest(cleanTopic),
+      productInterest(cleanTopic).catch(() => ({ trend: [] })),
       hasIndustry ? industrySignals(industryKey).catch(() => null) : null,
       liveNewsHeadlines(label),
       serpApiSignals(label),
