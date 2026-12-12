@@ -1,0 +1,7 @@
+expense_date,expense_category,expense_type,amount,description
+2026-09-01,Store Rent,fixed,18000,Monthly hardware shop lease
+2026-10-01,Store Rent,fixed,18000,Monthly hardware shop lease
+2026-10-15,Delivery & Packaging,variable,3200,Local shipping and boxes
+2026-11-01,Store Rent,fixed,18000,Monthly hardware shop lease
+2026-11-20,Marketing,variable,4500,Local online ads
+2026-12-01,Store Rent,fixed,18000,Monthly hardware shop lease

@@ -55,7 +55,7 @@ function checkWorkbook(buffer) {
     throw new HttpError(422, "The workbook expands beyond the supported size.");
 }
 
-function read(file, sheet) {
+function read(file, sheet, kind = "sales") {
   if (!file) throw new HttpError(422, "Select a CSV or XLSX file.");
   const extension = file.originalname.split(".").at(-1).toLowerCase();
   let matrix,
@@ -71,7 +71,10 @@ function read(file, sheet) {
         cellFormula: false,
       });
       sheets = workbook.SheetNames;
-      selectedSheet = sheet || sheets[0];
+      selectedSheet =
+        sheet ||
+        sheets.find((name) => name.toLowerCase() === kind) ||
+        sheets[0];
       if (!sheets.includes(selectedSheet))
         throw new HttpError(422, "Worksheet not found.");
       const worksheet = workbook.Sheets[selectedSheet];
@@ -144,7 +147,7 @@ async function inspect(userId, file, body) {
   const required = columns.filter(
     (key) => !["description", "discount_percentage"].includes(key),
   );
-  const { headers, rows, sheets, selectedSheet } = read(file, body.sheet);
+  const { headers, rows, sheets, selectedSheet } = read(file, body.sheet, kind);
   let mapping;
   try {
     mapping = body.mapping

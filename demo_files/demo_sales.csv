@@ -1,0 +1,11 @@
+order_ref,order_date,customer_name,region,sales_channel,sku,product_name,category,quantity,unit_selling_price,unit_cost_price,discount_percentage
+ORD-1001,2026-09-10,Arjun Mehta,North,Retail,HW-101,Cordless Drill,Power Tools,4,4500,2800,5
+ORD-1002,2026-09-18,Priya Nair,South,Online store,HW-102,Smart Thermostat,Smart Home,3,6200,3900,0
+ORD-1003,2026-10-05,Vikram Rao,West,Retail,HW-103,Paint Roller Set,Painting,12,480,260,0
+ORD-1004,2026-10-19,Sneha Joshi,East,Marketplace,HW-104,Circular Saw,Power Tools,2,7800,5400,10
+ORD-1005,2026-10-25,Rohan Kapoor,North,Retail,HW-105,Hand Saw,Hand Tools,6,350,410,0
+ORD-1006,2026-11-04,Meera Iyer,South,Online store,HW-101,Cordless Drill,Power Tools,6,4500,2800,0
+ORD-1007,2026-11-15,Kabir Verma,West,Retail,HW-102,Smart Thermostat,Smart Home,5,6200,3900,5
+ORD-1008,2026-11-28,Ananya Das,East,Wholesale,HW-103,Paint Roller Set,Painting,20,480,260,5
+ORD-1009,2026-12-03,Dev Patel,North,Retail,HW-104,Circular Saw,Power Tools,3,7800,5400,0
+ORD-1010,2026-12-09,Neha Sharma,South,Online store,HW-101,Cordless Drill,Power Tools,5,4500,2800,0
